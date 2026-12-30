@@ -17,9 +17,9 @@ invoice 1.xml`:
     package-local _build_party override duplicating core's element
     traversal.
   - cbc:TaxCurrencyCode (BT-6, BR-53 position) is emitted right after
-    DocumentCurrencyCode whenever it differs from currency_code (SG-TC-1) —
-    SGD is the only tax currency this package's amounts are ever expressed
-    in, since it has no accounting-currency (BT-111) support.
+    DocumentCurrencyCode whenever it differs from currency_code (SG-TC-1).
+    When the invoice sets vat_accounting_currency_code, the core serializer
+    writes it, together with the GST total in that currency (BT-111).
 
 BT-SG-003 (cbc:UUID) is no longer built here — it comes from core's own
 EN16931Invoice.document_uuid emission (core >=1.25.0), re-declared with a
@@ -41,10 +41,8 @@ from mcp_invoicenow_sg.models.invoice import SGParty
 _CAC = UBL_NSMAP["cac"]
 _CBC = UBL_NSMAP["cbc"]
 
-#: SG never models an accounting currency distinct from SGD (BT-111 is out of
-#: scope — see models/invoice.py's currency_code docstring); when the
-#: invoice currency itself is not SGD, TaxCurrencyCode="SGD" is emitted so
-#: the GST amounts are still expressed in the jurisdiction's tax currency.
+#: Tax currency written when the invoice currency is not SGD and the invoice
+#: does not state an accounting currency itself.
 _SG_TAX_CURRENCY = "SGD"
 
 
@@ -66,8 +64,13 @@ class SGUBLSerializer(EN16931UBLSerializer):
         # BR-53 position: cbc:TaxCurrencyCode is a sibling immediately after
         # cbc:DocumentCurrencyCode. Only emitted when it would differ from
         # the document currency (SG-TC-1) — an all-SGD invoice has nothing
-        # to say here that DocumentCurrencyCode doesn't already say.
-        if invoice.currency_code != _SG_TAX_CURRENCY:
+        # to say here that DocumentCurrencyCode doesn't already say. The core
+        # serializer writes the element itself when the invoice states a VAT
+        # accounting currency.
+        if (
+            invoice.currency_code != _SG_TAX_CURRENCY
+            and root.find(_q("TaxCurrencyCode", _CBC)) is None
+        ):
             currency_el = root.find(_q("DocumentCurrencyCode", _CBC))
             if currency_el is not None:
                 tax_currency_el = etree.Element(_q("TaxCurrencyCode", _CBC))

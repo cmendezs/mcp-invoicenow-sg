@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-31
+
+### Fixed
+- `TaxCurrencyCode` is written once when the invoice states its accounting currency (`vat_accounting_currency_code`). It was written twice with `mcp-einvoicing-core` 1.42.2.
+
+### Changed
+- Lower-bound pin on `mcp-einvoicing-core` raised to `>=1.42.2` (was `>=1.34.1`), the first version with the accounting currency (BT-6) and the GST total in that currency (BT-111).
+
 ## [0.3.4] - 2026-11-22
 
 ### Changed

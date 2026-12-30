@@ -99,3 +99,15 @@ def test_sg_invoice_validates_against_ubl_2_1_xsd(sg_invoice: SGInvoice) -> None
     xml = SGUBLSerializer().serialize(sg_invoice)
     result = validator.validate(xml)
     assert result.is_valid, [m.text for m in result.errors]
+
+
+def test_stated_accounting_currency_is_written_once(sg_invoice_data: dict) -> None:
+    invoice = SGInvoice.model_validate(
+        sg_invoice_data
+        | {
+            "currency_code": "USD",
+            "vat_accounting_currency_code": "SGD",
+            "tax_total_in_accounting_currency": "12.00",
+        }
+    )
+    assert SGUBLSerializer().serialize(invoice).count(b"<cbc:TaxCurrencyCode>") == 1

@@ -49,6 +49,10 @@ those entries under the new version heading.
 
 ## Release history
 
+### v0.3.5 - 2026-12-31
+
+Writes `TaxCurrencyCode` once when the invoice states its accounting currency, and raises the lower-bound pin on `mcp-einvoicing-core` to `>=1.42.2`. Full changelog: [`CHANGELOG.md`](CHANGELOG.md).
+
 ### v0.3.4 - 2026-11-22
 
 Moved the IRAS GST category table to `standards/gst_categories.py` (no behavior change; still importable from `models`), typed `_IS_EN16931_FAMILY` as `bool` in the audit script, added the README Architecture section, and regenerated `docs/TOOLS.md`.
