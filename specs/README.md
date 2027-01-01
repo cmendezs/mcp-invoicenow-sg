@@ -1,5 +1,8 @@
 # mcp-invoicenow-sg — Specification assets
 
+> The IMDA TX1 to TX3 technical series and the IRAS GST guides that carry a reproduction
+> restriction are not distributed in this repository. Obtain them from IMDA and IRAS.
+
 This directory holds the normative source material for Singapore's InvoiceNow / PINT-SG,
 Peppol BIS Billing 3.0, Peppol Ordering, and IRAS GST standards — official PDFs, XSD/XSLT
 schemas, Schematron rule files, codelists, and other primary documents. Values derived from
