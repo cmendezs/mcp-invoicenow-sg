@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-30T23:16:43.263510+00:00",
+  "generated_at": "2027-01-01T22:12:40.975055+00:00",
   "pkg_name": "mcp-invoicenow-sg",
   "pkg_version": "0.3.5",
-  "core_version": "1.42.2",
+  "core_version": "1.46.0",
   "core_version_compatible": true,
   "exit_code": 1,
   "total_blocking": 0,
-  "total_warnings": 17,
+  "total_warnings": 37,
   "checks": [
     {
       "check_id": "CHECK_0",
@@ -47,7 +47,7 @@
       "skipped": false,
       "skip_reason": "",
       "blocking_count": 0,
-      "warning_count": 17,
+      "warning_count": 37,
       "findings": [
         {
           "check_id": "CHECK_1",
@@ -436,6 +436,13 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.Any",
+          "message": "Core symbol 'Any' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.BaseModel",
@@ -464,10 +471,66 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931Attachment",
+          "message": "Core symbol 'EN16931Attachment' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931Delivery",
+          "message": "Core symbol 'EN16931Delivery' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931DeliveryAddress",
+          "message": "Core symbol 'EN16931DeliveryAddress' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ExtendedAddress",
+          "message": "Core symbol 'EN16931ExtendedAddress' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ExtendedInvoice",
+          "message": "Core symbol 'EN16931ExtendedInvoice' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ExtendedLineItem",
+          "message": "Core symbol 'EN16931ExtendedLineItem' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ExtendedParty",
+          "message": "Core symbol 'EN16931ExtendedParty' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.EN16931Invoice",
           "message": "Imported and used."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931ItemClassification",
+          "message": "Core symbol 'EN16931ItemClassification' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -485,10 +548,52 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931PartyIdentifier",
+          "message": "Core symbol 'EN16931PartyIdentifier' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.EN16931PaymentMeans",
           "message": "Intentionally overridden by mcp-invoicenow-sg."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931PintAllowanceCharge",
+          "message": "Core symbol 'EN16931PintAllowanceCharge' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931PintAttachment",
+          "message": "Core symbol 'EN16931PintAttachment' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931PintInvoice",
+          "message": "Core symbol 'EN16931PintInvoice' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931PintLineItem",
+          "message": "Core symbol 'EN16931PintLineItem' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.EN16931SellerContact",
+          "message": "Core symbol 'EN16931SellerContact' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -524,6 +629,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.en16931.model_validator",
           "message": "Intentionally overridden by mcp-invoicenow-sg."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.en16931.time",
+          "message": "Core symbol 'time' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -566,6 +678,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.exceptions.SchematronValidationError",
           "message": "Intentionally overridden by mcp-invoicenow-sg."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.exceptions.UnsafePathError",
+          "message": "Core symbol 'UnsafePathError' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -730,6 +849,13 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.http_client.reject_dot_segments",
+          "message": "Core symbol 'reject_dot_segments' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.http_client.urlparse",
@@ -839,6 +965,13 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.pdf.PDFEmbedder",
           "message": "Intentionally overridden by mcp-invoicenow-sg."
+        },
+        {
+          "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.pdf.datetime",
+          "message": "Core symbol 'datetime' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
         },
         {
           "check_id": "CHECK_1",
@@ -989,6 +1122,13 @@
         },
         {
           "check_id": "CHECK_1",
+          "tag": "[MISSING]",
+          "severity": "WARNING",
+          "symbol": "mcp_einvoicing_core.schematron.Iterable",
+          "message": "Core symbol 'Iterable' is neither imported by mcp-invoicenow-sg nor marked as an intentional override. Add to _INTENTIONAL_OVERRIDES if this is deliberate."
+        },
+        {
+          "check_id": "CHECK_1",
           "tag": "[OVERRIDE]",
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.schematron.Path",
@@ -1063,13 +1203,6 @@
           "severity": "OK",
           "symbol": "mcp_einvoicing_core.schematron.load_schematron_validator",
           "message": "Imported and used."
-        },
-        {
-          "check_id": "CHECK_1",
-          "tag": "[OVERRIDE]",
-          "severity": "OK",
-          "symbol": "mcp_einvoicing_core.schematron.safe_fromstring",
-          "message": "Intentionally overridden by mcp-invoicenow-sg."
         },
         {
           "check_id": "CHECK_1",
@@ -1227,7 +1360,7 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp-einvoicing-core",
-          "message": "Installed: 1.42.2 | Declared range: >=1.42.2,<2.0.0 | Compatible: True"
+          "message": "Installed: 1.46.0 | Declared range: >=1.46.0,<2.0.0 | Compatible: True"
         }
       ]
     },

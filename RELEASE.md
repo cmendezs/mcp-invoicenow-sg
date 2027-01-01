@@ -49,6 +49,10 @@ those entries under the new version heading.
 
 ## Release history
 
+### v0.3.6 - 2027-01-01
+
+Reference documents are no longer included in the source distribution, and the lower-bound pin on `mcp-einvoicing-core` is raised to `>=1.46.0`. Full changelog: [`CHANGELOG.md`](CHANGELOG.md).
+
 ### v0.3.5 - 2026-12-31
 
 Writes `TaxCurrencyCode` once when the invoice states its accounting currency, and raises the lower-bound pin on `mcp-einvoicing-core` to `>=1.42.2`. Full changelog: [`CHANGELOG.md`](CHANGELOG.md).

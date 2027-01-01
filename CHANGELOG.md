@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2027-01-01
+
+### Changed
+- Reference documents are no longer included in the source distribution. The installed package is not affected.
+- Lower-bound pin on `mcp-einvoicing-core` raised to `>=1.46.0` (was `>=1.42.2`). Validation now refuses a document that contains a DOCTYPE, and a document to which no rule applies is reported as invalid.
+
 ## [0.3.5] - 2026-12-31
 
 ### Fixed
