@@ -16,10 +16,11 @@ invoice 1.xml`:
     identical override for AEParty.trade_license_number. Previously a
     package-local _build_party override duplicating core's element
     traversal.
-  - cbc:TaxCurrencyCode (BT-6, BR-53 position) is emitted right after
-    DocumentCurrencyCode whenever it differs from currency_code (SG-TC-1).
-    When the invoice sets vat_accounting_currency_code, the core serializer
-    writes it, together with the GST total in that currency (BT-111).
+  - On a foreign-currency invoice, the SGD totals without and with GST
+    (BT-SG-001/002) are written as cac:AdditionalDocumentReference, with
+    DocumentTypeCode "sgdtotal-excl-gst" / "sgdtotal-incl-gst" (PINT-SG INV
+    example 16). cbc:TaxCurrencyCode and the GST total in SGD (BT-111) come
+    from core's serializer; SGInvoice sets the currency code.
 
 BT-SG-003 (cbc:UUID) is no longer built here — it comes from core's own
 EN16931Invoice.document_uuid emission (core >=1.25.0), re-declared with a
@@ -32,18 +33,16 @@ this module only patches the documented divergences.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from lxml import etree
 from mcp_einvoicing_core.en16931 import EN16931Invoice, EN16931Party
 from mcp_einvoicing_core.wire_formats import UBL_NSMAP, EN16931UBLSerializer
 
-from mcp_invoicenow_sg.models.invoice import SGParty
+from mcp_invoicenow_sg.models.invoice import SGInvoice, SGParty
 
 _CAC = UBL_NSMAP["cac"]
 _CBC = UBL_NSMAP["cbc"]
-
-#: Tax currency written when the invoice currency is not SGD and the invoice
-#: does not state an accounting currency itself.
-_SG_TAX_CURRENCY = "SGD"
 
 
 def _q(local: str, ns: str = _CAC) -> str:
@@ -61,22 +60,34 @@ class SGUBLSerializer(EN16931UBLSerializer):
             id_el = tax_scheme.find(_q("ID", _CBC))
             if id_el is not None and id_el.text == "VAT":
                 id_el.text = "GST"
-        # BR-53 position: cbc:TaxCurrencyCode is a sibling immediately after
-        # cbc:DocumentCurrencyCode. Only emitted when it would differ from
-        # the document currency (SG-TC-1) — an all-SGD invoice has nothing
-        # to say here that DocumentCurrencyCode doesn't already say. The core
-        # serializer writes the element itself when the invoice states a VAT
-        # accounting currency.
-        if (
-            invoice.currency_code != _SG_TAX_CURRENCY
-            and root.find(_q("TaxCurrencyCode", _CBC)) is None
-        ):
-            currency_el = root.find(_q("DocumentCurrencyCode", _CBC))
-            if currency_el is not None:
-                tax_currency_el = etree.Element(_q("TaxCurrencyCode", _CBC))
-                tax_currency_el.text = _SG_TAX_CURRENCY
-                currency_el.addnext(tax_currency_el)
+        if isinstance(invoice, SGInvoice):
+            self._add_sgd_totals(root, invoice)
         return self._to_bytes(root)
+
+    @staticmethod
+    def _add_sgd_totals(root: etree._Element, invoice: SGInvoice) -> None:
+        # UBL sequence: AdditionalDocumentReference comes before ProjectReference
+        # (Invoice only) and the supplier party.
+        anchor = root.find(_q("ProjectReference"))
+        if anchor is None:
+            anchor = root.find(_q("AccountingSupplierParty"))
+        if anchor is None:
+            return
+        totals: list[tuple[str, Decimal | None]] = [
+            ("sgdtotal-excl-gst", invoice.sgd_total_excl_gst),
+            ("sgdtotal-incl-gst", invoice.sgd_total_incl_gst),
+        ]
+        for type_code, amount in totals:
+            if amount is None:
+                continue
+            reference = etree.Element(_q("AdditionalDocumentReference"))
+            for tag, text in (
+                ("ID", "SGD"),
+                ("DocumentTypeCode", type_code),
+                ("DocumentDescription", f"{amount:.2f}"),
+            ):
+                etree.SubElement(reference, _q(tag, _CBC)).text = text
+            anchor.addprevious(reference)
 
     def _get_party_legal_entity_company_id(
         self, party: EN16931Party

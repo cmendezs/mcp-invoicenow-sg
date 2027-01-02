@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from fastmcp import Client
 
+from mcp_invoicenow_sg.models import SGInvoice
 from mcp_invoicenow_sg.server import mcp
 
 
@@ -74,3 +76,15 @@ async def test_get_profile_urn_sg_unknown_profile() -> None:
         result = await client.call_tool("get_profile_urn_sg", {"profile": "NOT_A_PROFILE"})
     data = _parse(result)
     assert data["error"] == "unknown_profile"
+
+
+@pytest.mark.parametrize(("code", "warned"), [("SR", False), ("SR-GMS", True)])
+async def test_generate_invoice_sg_warns_on_codes_outside_pint(
+    sg_invoice_data: dict, code: str, warned: bool
+) -> None:
+    sg_invoice_data["tax_lines"][0]["category"] = code
+    sg_invoice_data["line_items"][0]["tax_category"] = code
+    payload = SGInvoice.model_validate(sg_invoice_data).model_dump(mode="json")
+    async with Client(mcp) as client:
+        result = await client.call_tool("generate_invoice_sg", {"invoice_data": payload})
+    assert bool(_parse(result)["warnings"]) is warned

@@ -20,6 +20,37 @@ invoices (originally-issued invoices, not the received/purchase side). It is par
 [`mcp-einvoicing-core`](https://github.com/cmendezs/mcp-einvoicing-core), which provides the
 shared validation engine, EN 16931 abstractions, and Peppol network utilities.
 
+## IRAS mandate timeline
+
+From the IRAS e-Tax Guide *Adopting GST InvoiceNow Requirement for GST-Registered Businesses*
+(third edition, 7 December 2026). The guide says its application depends on amendments to the
+GST Act being passed. Check the current IRAS publication before relying on a date.
+
+| Date | Who or what |
+|---|---|
+| 1 Nov 2025 | Companies incorporated within the previous six months that register for GST voluntarily |
+| 1 Apr 2026 | All new voluntary GST registrants |
+| 1 Dec 2027 | The buyer GST registration number becomes mandatory on all purchase transactions (it stays optional on sales) |
+| 1 Apr 2028 | New compulsory registrants, and existing registrants with total annual supplies up to S$200,000. A new compulsory registrant starts by the first day of the 6th month after the month in which it applies |
+| 1 Apr 2029 | Existing registrants with total annual supplies up to S$1 million |
+| 1 Apr 2030 | Existing registrants with total annual supplies up to S$4 million |
+| 1 Apr 2031 | All remaining GST-registered businesses |
+
+Thresholds for existing registrants are measured on the accounting periods ending in calendar
+year 2025. The guide gives exclusions and further conditions.
+
+## Foreign-currency invoices, GST codes and buyer GST number
+
+- An invoice in a currency other than SGD must also state the GST and both totals in SGD:
+  `tax_total_in_accounting_currency`, `sgd_total_excl_gst`, `sgd_total_incl_gst`. The server
+  writes `TaxCurrencyCode` and the related elements. It does not convert amounts: use an
+  exchange rate that IRAS accepts.
+- `SR-GMS` (Gross Margin Scheme), `SR-DSPS` (Discounted Sale Price Scheme) and `NA` are accepted.
+  The PINT-SG 1.4.1 code list does not include `SR-GMS` or `SR-DSPS`, so `generate_invoice_sg`
+  returns a warning for them with the PINT-SG profile. IRAS also expects a remark about the
+  scheme in the invoice note (`note`).
+- The buyer GST registration number is `buyer.vat_id`.
+
 ## Supported standards
 
 - **PINT-SG v1.4.1** (`urn:peppol:pint:billing-1@sg-1`) — the recommended profile for new
@@ -28,7 +59,10 @@ shared validation engine, EN 16931 abstractions, and Peppol network utilities.
 - Both are EN 16931-conformant; the invoice model extends
   `mcp_einvoicing_core.en16931.EN16931Invoice`.
 - Validation runs IRAS's own C5 acceptance layer (`non_peppol_doc_validation`) — a first-party
-  government artifact, e.g. it flags a missing buyer/seller UEN. As of v0.2.0, PINT-SG's own
+  government artifact, e.g. it flags a missing buyer/seller UEN. The bundled rule set is older
+  than the IRAS changes of 7 December 2026: `validate_invoice_sg` drops findings of rules IRAS
+  has withdrawn, accepts the new category codes and checks the buyer GST number on purchase
+  documents. It does not check the sender of a document envelope. As of v0.2.0, PINT-SG's own
   jurisdiction Schematron rules (e.g. the `invoice_uuid` requirement) are **not** checked — see
   "Not yet supported" below.
 

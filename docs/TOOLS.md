@@ -47,7 +47,10 @@ Build an SGInvoice from structured data and serialize it to UBL 2.1 XML.
 matched pair (TX2_Annex Annex B) — use get_profile_urn_sg to look up
 both values together rather than setting them independently.
 Returns the UBL XML (as a string) plus the customization_id/profile_id
-that were applied. Does not validate against Schematron — call
+that were applied, and warnings. An invoice in a currency other than SGD
+also needs tax_total_in_accounting_currency (GST in SGD),
+sgd_total_excl_gst and sgd_total_incl_gst. The buyer GST number goes in
+buyer.vat_id (optional on sales invoices). Does not validate against Schematron: call
 validate_invoice_sg on the returned XML for that.
 
 | Parameter | Type | Required | Default | Description |
@@ -58,7 +61,7 @@ validate_invoice_sg on the returned XML for that.
 
 Return the IRAS GST category codes accepted on Singapore invoices.
 
-Source: IRAS e-Tax Guide Annex E (supply/output-tax side only — the
+Source: IRAS e-Tax Guide Annex E, third edition (supply/output-tax side only; the
 purchase-side codes are out of scope for sent invoices). `rate` is
 null for categories with no fixed rate ("NA" in the source table).
 
@@ -215,7 +218,10 @@ registered in the SML independently of SMP reachability.
 Validate a UBL 2.1 XML invoice against IRAS's C5 acceptance-layer Schematron.
 
 Runs IRAS's own C5 acceptance layer (checks documents that IRAS
-itself would still reject, e.g. a missing buyer/seller UEN). The CEN
+itself would still reject, e.g. a missing buyer/seller UEN). The bundled
+rule set predates the IRAS changes of 7 December 2026 and is partly
+adjusted to them; a purchase document without a buyer GST number is
+reported, as an error from an issue date of 1 December 2027. The CEN
 EN16931 base ruleset, PINT-SG's own jurisdiction overlay, and SG
 Peppol BIS Billing 3.0 are NOT checked — see `scope` and the
 `EN16931-BASE-UNAVAILABLE` warning in the result, and

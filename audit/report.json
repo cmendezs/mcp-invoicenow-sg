@@ -1,8 +1,8 @@
 {
-  "generated_at": "2027-01-01T22:12:40.975055+00:00",
+  "generated_at": "2027-01-02T09:41:26.761973+00:00",
   "pkg_name": "mcp-invoicenow-sg",
-  "pkg_version": "0.3.5",
-  "core_version": "1.46.0",
+  "pkg_version": "0.3.6",
+  "core_version": "1.46.1",
   "core_version_compatible": true,
   "exit_code": 1,
   "total_blocking": 0,
@@ -1360,7 +1360,7 @@
           "tag": "[OK]",
           "severity": "OK",
           "symbol": "mcp-einvoicing-core",
-          "message": "Installed: 1.46.0 | Declared range: >=1.46.0,<2.0.0 | Compatible: True"
+          "message": "Installed: 1.46.1 | Declared range: >=1.46.1,<2.0.0 | Compatible: True"
         }
       ]
     },

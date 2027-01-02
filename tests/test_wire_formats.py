@@ -8,6 +8,7 @@ from lxml import etree
 from mcp_einvoicing_core.schematron import XSDValidator
 
 from mcp_invoicenow_sg.models import SGInvoice
+from mcp_invoicenow_sg.validators.schematron import SGDocumentValidator
 from mcp_invoicenow_sg.wire_formats import SGUBLSerializer
 
 _NSMAP = {
@@ -64,10 +65,18 @@ def test_serializer_omits_uuid_when_not_set(sg_invoice_data: dict) -> None:
     assert root.find("cbc:UUID", namespaces=_NSMAP) is None
 
 
+_SGD_AMOUNTS = {
+    "currency_code": "USD",
+    "tax_total_in_accounting_currency": "121.50",
+    "sgd_total_excl_gst": "1350.00",
+    "sgd_total_incl_gst": "1471.50",
+}
+
+
 def test_serializer_emits_tax_currency_code_for_non_sgd(sg_invoice_data: dict) -> None:
     """SG-TC-1: TaxCurrencyCode="SGD" appears right after DocumentCurrencyCode
     (BR-53 position) when the invoice currency is not itself SGD."""
-    sg_invoice_data["currency_code"] = "USD"
+    sg_invoice_data.update(_SGD_AMOUNTS)
     invoice = SGInvoice.model_validate(sg_invoice_data)
     xml = SGUBLSerializer().serialize(invoice)
     root = etree.fromstring(xml)
@@ -101,13 +110,35 @@ def test_sg_invoice_validates_against_ubl_2_1_xsd(sg_invoice: SGInvoice) -> None
     assert result.is_valid, [m.text for m in result.errors]
 
 
-def test_stated_accounting_currency_is_written_once(sg_invoice_data: dict) -> None:
-    invoice = SGInvoice.model_validate(
-        sg_invoice_data
-        | {
-            "currency_code": "USD",
-            "vat_accounting_currency_code": "SGD",
-            "tax_total_in_accounting_currency": "12.00",
-        }
+def test_foreign_currency_invoice_states_sgd_amounts(sg_invoice_data: dict) -> None:
+    invoice = SGInvoice.model_validate(sg_invoice_data | _SGD_AMOUNTS)
+    xml = SGUBLSerializer().serialize(invoice)
+    assert xml.count(b"<cbc:TaxCurrencyCode>") == 1
+    root = etree.fromstring(xml)
+    references = {
+        el.findtext("cbc:DocumentTypeCode", namespaces=_NSMAP): (
+            el.findtext("cbc:ID", namespaces=_NSMAP),
+            el.findtext("cbc:DocumentDescription", namespaces=_NSMAP),
+        )
+        for el in root.findall("cac:AdditionalDocumentReference", namespaces=_NSMAP)
+    }
+    assert references == {
+        "sgdtotal-excl-gst": ("SGD", "1350.00"),
+        "sgdtotal-incl-gst": ("SGD", "1471.50"),
+    }
+    result = XSDValidator(_UBL_INVOICE_XSD).validate(xml)
+    assert result.is_valid, [m.text for m in result.errors]
+    checked = SGDocumentValidator().validate(xml)
+    assert checked.valid, checked.errors
+
+
+def test_buyer_gst_number_is_written(sg_invoice_data: dict) -> None:
+    sg_invoice_data["buyer"]["vat_id"] = "M9-7654321-X"
+    xml = SGUBLSerializer().serialize(SGInvoice.model_validate(sg_invoice_data))
+    assert (
+        etree.fromstring(xml).findtext(
+            "cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID",
+            namespaces=_NSMAP,
+        )
+        == "M9-7654321-X"
     )
-    assert SGUBLSerializer().serialize(invoice).count(b"<cbc:TaxCurrencyCode>") == 1

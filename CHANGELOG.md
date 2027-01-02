@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-02
+
+### Added
+- GST category codes `SR-GMS`, `SR-DSPS` and `NA`.
+- `sgd_total_excl_gst` and `sgd_total_incl_gst` on `SGInvoice`, written to the XML with the SGD qualifier.
+- `validate_invoice_sg` reports a purchase document without a buyer GST registration number: a warning, and an error for an issue date from 1 December 2027.
+- `generate_invoice_sg` returns `warnings`.
+- README: IRAS mandate timeline.
+
+### Changed
+- **An invoice in a currency other than SGD now requires `tax_total_in_accounting_currency`, `sgd_total_excl_gst` and `sgd_total_incl_gst`.** An SGD invoice must not set them.
+- `validate_invoice_sg` no longer reports rules that IRAS withdrew in 2026 (IRASC5-045, 097 to 099), or a category code finding when every code is on the current list.
+- Lower-bound pin on `mcp-einvoicing-core` raised to `>=1.46.1` (was `>=1.46.0`).
+
+### Fixed
+- Foreign-currency invoices were generated without the GST and totals in SGD, and failed `validate_invoice_sg`.
+
 ## [0.3.6] - 2027-01-01
 
 ### Changed

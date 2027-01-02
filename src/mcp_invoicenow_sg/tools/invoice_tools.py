@@ -56,7 +56,10 @@ def register_invoice_tools(mcp: FastMCP) -> None:
         matched pair (TX2_Annex Annex B) — use get_profile_urn_sg to look up
         both values together rather than setting them independently.
         Returns the UBL XML (as a string) plus the customization_id/profile_id
-        that were applied. Does not validate against Schematron — call
+        that were applied, and warnings. An invoice in a currency other than SGD
+        also needs tax_total_in_accounting_currency (GST in SGD),
+        sgd_total_excl_gst and sgd_total_incl_gst. The buyer GST number goes in
+        buyer.vat_id (optional on sales invoices). Does not validate against Schematron: call
         validate_invoice_sg on the returned XML for that.
         """
         try:
@@ -68,7 +71,18 @@ def register_invoice_tools(mcp: FastMCP) -> None:
             }
 
         xml_bytes = SGUBLSerializer().serialize(invoice)
+        warnings: list[str] = []
+        used = {item.tax_category for item in invoice.line_items}
+        used |= {line.category for line in invoice.tax_lines}
+        scheme_codes = used & {"SR-GMS", "SR-DSPS"}
+        if scheme_codes and invoice.profile == SG_PINT_CUSTOMIZATION_ID:
+            warnings.append(
+                f"{', '.join(sorted(scheme_codes))}: IRAS accepts this GST category code, but "
+                "the PINT-SG 1.4.1 code list does not include it, so a Peppol Access Point "
+                "that applies those rules may reject the document."
+            )
         return {
+            "warnings": warnings,
             "xml": xml_bytes.decode("utf-8"),
             "customization_id": invoice.profile,
             "profile_id": invoice.business_process,
@@ -83,7 +97,10 @@ def register_invoice_tools(mcp: FastMCP) -> None:
         """Validate a UBL 2.1 XML invoice against IRAS's C5 acceptance-layer Schematron.
 
         Runs IRAS's own C5 acceptance layer (checks documents that IRAS
-        itself would still reject, e.g. a missing buyer/seller UEN). The CEN
+        itself would still reject, e.g. a missing buyer/seller UEN). The bundled
+        rule set predates the IRAS changes of 7 December 2026 and is partly
+        adjusted to them; a purchase document without a buyer GST number is
+        reported, as an error from an issue date of 1 December 2027. The CEN
         EN16931 base ruleset, PINT-SG's own jurisdiction overlay, and SG
         Peppol BIS Billing 3.0 are NOT checked — see `scope` and the
         `EN16931-BASE-UNAVAILABLE` warning in the result, and
@@ -115,7 +132,7 @@ def register_invoice_tools(mcp: FastMCP) -> None:
     async def get_gst_category_codes_sg() -> dict[str, Any]:
         """Return the IRAS GST category codes accepted on Singapore invoices.
 
-        Source: IRAS e-Tax Guide Annex E (supply/output-tax side only — the
+        Source: IRAS e-Tax Guide Annex E, third edition (supply/output-tax side only; the
         purchase-side codes are out of scope for sent invoices). `rate` is
         null for categories with no fixed rate ("NA" in the source table).
         """

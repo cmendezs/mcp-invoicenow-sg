@@ -37,6 +37,22 @@ redistribution grant — same absence of license found for
 `mcp-einvoicing-be`/`mcp-ksef-pl`'s Peppol BIS 3.0 overlay. Do not reintroduce
 either file or a hand-rolled equivalent.
 
+Changes of 7 December 2026 (TX2 v1.4.3) and 8 September 2026:
+the bundled stylesheet is older, and the newer IRAS rule files are not bundled
+because no redistribution permission has been found for them. _adjust_iras_c5
+therefore corrects the bundled rule set's findings:
+
+  - drops IRASC5-045 and IRASC5-097 to 099, which IRAS withdrew;
+  - drops IRASC5-049 and IRASC5-066 when every GST category code in the
+    document is on the current list (the stylesheet lacks SR-GMS, SR-DSPS,
+    TX-GMS and TX-DSPS);
+  - checks the buyer GST number on purchase documents (IRASC5-103): a warning,
+    and an error for an issue date from 1 December 2027 [Inference: IRAS dates
+    the obligation by transaction; the issue date stands in for it].
+
+The SBDH sender check IRASC5-102 is not implemented: this server builds and
+validates documents, not envelopes.
+
 SG Peppol BIS Billing 3.0's Schematron (specs/peppol-bis3/resources/
 Schematron Files/*.sch) has NO pre-compiled XSLT available — only the raw
 ISO Schematron (.sch) source, and per the licensing finding above compiling
@@ -105,6 +121,7 @@ grant].
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 from lxml import etree
@@ -113,6 +130,12 @@ from mcp_einvoicing_core.models import DocumentValidationResult
 from mcp_einvoicing_core.schematron import BaseStructuredValidator, load_schematron_validator
 from mcp_einvoicing_core.schematron_artifacts import en16931_base_schematron_validator
 from mcp_einvoicing_core.wire_formats import UBL_NSMAP
+from mcp_einvoicing_core.xml_utils import safe_fromstring
+
+from mcp_invoicenow_sg.standards.gst_categories import (
+    SG_GST_CATEGORY_CODES,
+    SG_PURCHASE_CATEGORY_CODES,
+)
 
 _IRAS_C5_DIR = Path(__file__).parent / "resources" / "iras_c5"
 _CAC_NS = UBL_NSMAP["cac"]
@@ -150,6 +173,54 @@ SUPPORTED_SG_RULESETS: tuple[str, ...] = ("en16931_base", *_LOCAL_STYLESHEET_MAP
 
 #: Rulesets SGDocumentValidator.validate() actually runs.
 _ACTIVE_RULESETS: tuple[str, ...] = ("iras_c5",)
+
+#: From this issue date a purchase document must carry the buyer GST number.
+SG_BUYER_GSTN_MANDATORY_FROM = date(2027, 12, 1)
+
+_WITHDRAWN_IRAS_RULES = frozenset({"IRASC5-045", "IRASC5-097", "IRASC5-098", "IRASC5-099"})
+_CATEGORY_LIST_RULES = frozenset({"IRASC5-049", "IRASC5-066"})
+
+
+def _category_codes_are_current(root: etree._Element) -> bool:
+    """True when every GST category code fits the document's ProfileID."""
+    profile = (root.findtext(f".//{{{_CBC_NS}}}ProfileID") or "").lower()
+    if "payable" in profile:
+        allowed = SG_PURCHASE_CATEGORY_CODES
+    elif "billing" in profile:
+        allowed = frozenset(SG_GST_CATEGORY_CODES)
+    else:
+        return False
+    codes = [
+        (el.findtext(f"{{{_CBC_NS}}}ID") or "").strip()
+        for tag in ("TaxCategory", "ClassifiedTaxCategory")
+        for el in root.iter(f"{{{_CAC_NS}}}{tag}")
+    ]
+    return bool(codes) and all(code in allowed for code in codes)
+
+
+def _missing_buyer_gstn(root: etree._Element) -> tuple[bool, str] | None:
+    """Return (is_error, message) for a purchase document without a buyer GST number."""
+    profile = (root.findtext(f".//{{{_CBC_NS}}}ProfileID") or "").lower()
+    if "payable" not in profile:
+        return None
+    for scheme in root.iterfind(
+        f".//{{{_CAC_NS}}}AccountingCustomerParty/{{{_CAC_NS}}}Party/{{{_CAC_NS}}}PartyTaxScheme"
+    ):
+        scheme_id = scheme.findtext(f"{{{_CAC_NS}}}TaxScheme/{{{_CBC_NS}}}ID") or ""
+        number = scheme.findtext(f"{{{_CBC_NS}}}CompanyID") or ""
+        if scheme_id.strip() == "GST" and number.strip():
+            return None
+    try:
+        issued = date.fromisoformat((root.findtext(f".//{{{_CBC_NS}}}IssueDate") or "").strip())
+    except ValueError:
+        issued = None
+    is_error = issued is not None and issued >= SG_BUYER_GSTN_MANDATORY_FROM
+    message = (
+        "SG-BUYER-GSTN (IRASC5-103): the buyer GST registration number (IBT-048) is "
+        "mandatory on purchase transactions from 1 December 2027."
+    )
+    return is_error, message
+
 
 _validators: dict[str, BaseStructuredValidator] = {}
 
@@ -229,7 +300,10 @@ class SGDocumentValidator(BaseDocumentValidator):
     """
 
     def get_schema_version(self) -> str:
-        return "IRAS C5 non_peppol_doc_validation v0.3.4 (EN16931 base unavailable)"
+        return (
+            "IRAS C5 non_peppol_doc_validation v0.3.4, partly adjusted to the changes of "
+            "7 December 2026 (EN16931 base unavailable)"
+        )
 
     def get_schema_path(self) -> str | None:
         return str(_IRAS_C5_DIR.parent)
@@ -260,9 +334,24 @@ class SGDocumentValidator(BaseDocumentValidator):
 
             result = validator.validate(content)
             rulesets_run.append(ruleset)
+            try:
+                root = safe_fromstring(content)
+            except (etree.XMLSyntaxError, ValueError):
+                root = None
+            dropped = set(_WITHDRAWN_IRAS_RULES)
+            if root is not None:
+                if _category_codes_are_current(root):
+                    dropped |= _CATEGORY_LIST_RULES
+                finding = _missing_buyer_gstn(root)
+                if finding is not None:
+                    (errors if finding[0] else warnings).append(finding[1])
             for msg in result.errors:
+                if msg.rule_id in dropped:
+                    continue
                 errors.append(f"[{ruleset}] {msg.rule_id}: {msg.text} ({msg.location})")
             for msg in result.warnings:
+                if msg.rule_id in dropped:
+                    continue
                 warnings.append(f"[{ruleset}] {msg.rule_id}: {msg.text} ({msg.location})")
 
         return DocumentValidationResult(

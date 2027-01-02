@@ -90,7 +90,12 @@ def test_sg_invoice_currency_defaults_to_sgd(sg_invoice_data: dict) -> None:
 def test_sg_invoice_accepts_non_sgd_currency(sg_invoice_data: dict) -> None:
     """SG-TC-1: currency_code is widened from a fixed 'SGD' Literal to any
     3-letter code; SGD stays the default."""
-    sg_invoice_data["currency_code"] = "usd"
+    sg_invoice_data.update(
+        currency_code="usd",
+        tax_total_in_accounting_currency="121.50",
+        sgd_total_excl_gst="1350.00",
+        sgd_total_incl_gst="1471.50",
+    )
     invoice = SGInvoice.model_validate(sg_invoice_data)
     assert invoice.currency_code == "USD"
 
@@ -153,3 +158,45 @@ def test_profile_registry_has_sg_entries() -> None:
 
     assert profile_registry.get_guideline_id("SG", "PINT_SG", "UBL") == SG_PINT_CUSTOMIZATION_ID
     assert profile_registry.get_guideline_id("SG", "BIS3", "UBL") == SG_BIS3_CUSTOMIZATION_ID
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["tax_total_in_accounting_currency", "sgd_total_excl_gst", "sgd_total_incl_gst"],
+)
+def test_foreign_currency_requires_each_sgd_amount(sg_invoice_data: dict, missing: str) -> None:
+    data = sg_invoice_data | {
+        "currency_code": "USD",
+        "tax_total_in_accounting_currency": "121.50",
+        "sgd_total_excl_gst": "1350.00",
+        "sgd_total_incl_gst": "1471.50",
+    }
+    del data[missing]
+    with pytest.raises(ValueError, match=missing):
+        SGInvoice.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"sgd_total_excl_gst": "1.00"},
+        {"tax_total_in_accounting_currency": "1.00"},
+        {"vat_accounting_currency_code": "SGD"},
+    ],
+)
+def test_sgd_invoice_rejects_accounting_currency_amounts(
+    sg_invoice_data: dict, extra: dict
+) -> None:
+    with pytest.raises(ValueError, match="must not set"):
+        SGInvoice.model_validate(sg_invoice_data | extra)
+
+
+def test_sgd_amounts_are_limited_to_two_decimals(sg_invoice_data: dict) -> None:
+    data = sg_invoice_data | {
+        "currency_code": "USD",
+        "tax_total_in_accounting_currency": "121.505",
+        "sgd_total_excl_gst": "1350.00",
+        "sgd_total_incl_gst": "1471.50",
+    }
+    with pytest.raises(ValueError, match="2 decimals"):
+        SGInvoice.model_validate(data)
